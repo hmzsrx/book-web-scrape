@@ -1,144 +1,131 @@
-# 📚 Book Web Scraper
+# Book Web Scrape
 
-### A Python-Based Web Scraping Project Using BeautifulSoup and Pandas
+A small Python script that collects book listings from [books.toscrape.com](https://books.toscrape.com/) and saves them as a CSV file. Built by [hmzsrx](https://github.com/hmzsrx).
 
-Book Web Scraper is a Python web scraping project designed to extract book information from [Books to Scrape](https://books.toscrape.com/). It collects book names, ratings, prices, stock availability, and image paths from the website and organizes the extracted information into a structured dataset.
+## About this tool
 
-The project uses Python, Requests, BeautifulSoup, NumPy, and Pandas to retrieve, parse, process, and export website data into a CSV file for further analysis.
+### What is it?
 
-## 🚀 How to Use
+Book Web Scrape is a command-line scraper. In one run it downloads the first page of books.toscrape.com, reads every book card on that page, and collects the title, star rating, price, stock status, and cover-image path. It prints the results as a table and writes them to `book_data.csv`.
+
+It is a compact example of the requests → BeautifulSoup → pandas pipeline, useful when you need a small book dataset or a working starting point for your own scraper.
+
+### Who it's for
+
+- Beginners learning web scraping with Python, requests, and BeautifulSoup.
+- Developers who want a sample book catalogue dataset in CSV form.
+- Anyone looking for a minimal scraping script to adapt to another site.
+
+### What it can do today
+
+| Capability | Example |
+|---|---|
+| Scrape the homepage catalogue | Fetch https://books.toscrape.com/ and parse the 20 books shown there |
+| Extract book details | Collect each book's title, star rating, price, stock status, and cover-image path |
+| Show the collected data | Print the full table in the terminal |
+| Save the data | Write `book_data.csv` to the directory the script is run from |
+
+The scraper reads only the first page (20 books). It does not follow pagination, retry failed requests, or accept a different URL as input.
+
+## How it works
+
+1. The script sends a single GET request to `https://books.toscrape.com/` with a browser-style `User-Agent` header.
+2. The response HTML is parsed with BeautifulSoup using the `lxml` parser.
+3. Every book card on the page — `li` elements with the site's product-card classes — is selected.
+4. For each card, the script reads the title, the star-rating class, the price, the availability text, and the first cover image's `src`.
+5. The five lists are combined into a pandas DataFrame, printed to the terminal, and written to `book_data.csv` without a row index.
+
+```mermaid
+flowchart TD
+    A[Start the script] --> B[Request books.toscrape.com with a User-Agent header]
+    B --> C[Parse the HTML with BeautifulSoup and lxml]
+    C --> D[Select all 20 book cards]
+    D --> E[Extract title, rating, price, stock and image path]
+    E --> F[Build a pandas DataFrame]
+    F --> G[Print the table in the terminal]
+    G --> H[Write book_data.csv to the current directory]
+```
+
+## Tools available
+
+| Tool / Component | What it does |
+|---|---|
+| `requests` | Downloads the catalogue page from books.toscrape.com. |
+| `BeautifulSoup` (`bs4`) | Parses the HTML and locates book cards and their fields. |
+| `lxml` | HTML parser used by BeautifulSoup. |
+| `pandas` | Builds the results table, prints it, and exports the CSV. |
+| books.toscrape.com | Public demo book catalogue that supplies the data. |
+
+## Try it
 
 ### Prerequisites
 
-Make sure you have installed:
+- Python 3 (verified with Python 3.12.10 on Windows 10).
+- `pip` and an internet connection.
+- Git, if you want to clone the repository.
 
-- Python 3.10+
-- Git
+The script needs no API keys, environment variables, database, or other configuration.
 
-### 1. Clone the Repository
+### Setup and run
 
 ```bash
 git clone https://github.com/hmzsrx/book-web-scrape.git
 cd book-web-scrape
+
+python -m venv .venv
+.venv\Scripts\Activate.ps1        # Windows PowerShell
+# source .venv/bin/activate       # macOS / Linux
+
+pip install -r requirment.txt
+python src/app/main.py
 ```
 
-### 2. Create Virtual Environment
+The dependency file is named `requirment.txt` in this repository, so use that exact spelling.
 
-**Windows:**
+The script prints the table and creates `book_data.csv` **in the directory you run it from**. Running it from the project root as shown places the file at `./book_data.csv`. The copy at `src/book_data.csv` is sample output from an earlier run and is kept in the repository only as an example.
 
-```bash
-python -m venv venv
-venv\Scripts\activate
+A generated row looks like this:
+
+```csv
+name,ratig,price,stock,image
+A Light in the ...,Three,51.77,In stock,media/cache/2c/da/2cdad67c44b002e7ead0cc35693c0e8b.jpg
 ```
 
-**Mac/Linux:**
+- `ratig` is the current spelling of the rating column in the script's output.
+- `price` is a number without the currency symbol.
+- `image` is a relative path on books.toscrape.com, not a full URL.
 
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
+There is no server or port to open; output goes to the terminal and the CSV file.
 
-### 3. Install Dependencies
+### Docker
 
-```bash
-pip install requests beautifulsoup4 pandas numpy lxml
-```
+`src/app/dockerfile` describes a container that runs `python main.py` after installing from `requirment.txt`. It assumes both files sit at the root of the build context. In the current layout `main.py` is in `src/app/` while `requirment.txt` is at the repository root, so the build does not work as-is. The Docker setup needs the files aligned, or the Dockerfile adjusted, before it can be used; treat this path as unconfirmed.
 
-### 4. Run the Scraper
-
-```bash
-python main.py
-```
-
-### 5. Get the Extracted Data
-
-After successful execution, the scraped book information will be saved in:
+## Project layout
 
 ```text
-book_data.csv
+book-web-scrape/
+├── src/
+│   ├── app/
+│   │   ├── dockerfile
+│   │   └── main.py
+│   └── book_data.csv
+├── requirment.txt
+├── .gitignore
+└── README.md
 ```
 
-You can open this CSV file using Microsoft Excel, Google Sheets, or Python Pandas.
-
-## 🏗️ Project Architecture
-
-The scraper follows a simple data extraction workflow:
-
-```mermaid
-flowchart TD
-    A[Books to Scrape Website] --> B[Requests Library]
-    B --> C[HTML Response]
-    C --> D[BeautifulSoup]
-    D --> E[Extract Book Information]
-    E --> F[Book Name]
-    E --> G[Rating]
-    E --> H[Price]
-    E --> I[Stock Availability]
-    E --> J[Image Path]
-    F --> K[Pandas DataFrame]
-    G --> K
-    H --> K
-    I --> K
-    J --> K
-    K --> L[book_data.csv]
-```
-
-### Technology Stack
-
-| Technology | Purpose |
+| Path | Responsibility |
 |---|---|
-| Python | Main programming language |
-| Requests | Fetch website HTML |
-| BeautifulSoup | Parse and extract HTML data |
-| lxml | HTML parsing |
-| Pandas | Organize extracted data |
-| NumPy | Numerical data processing |
-| CSV | Export scraped data |
+| `src/app/main.py` | The complete scraper: fetch, parse, extract, print, and export. |
+| `src/app/dockerfile` | Container definition for running the script (see the Docker note above). |
+| `src/book_data.csv` | Sample output from a previous run: 20 books with five columns. |
+| `requirment.txt` | Python dependencies, spelled this way in the repository. |
+| `.gitignore` | Git ignore rules. |
+| `README.md` | This documentation. |
 
-## ✨ Key Features
+Generated files such as `book_data.csv` (when you run the script) and virtual environments are not part of the source.
 
-- Extract book information from a website.
-- Collect book titles and names.
-- Extract book ratings.
-- Retrieve book prices.
-- Check stock availability.
-- Extract book image paths.
-- Parse HTML using BeautifulSoup.
-- Organize extracted data using Pandas DataFrame.
-- Export results into CSV format.
+## Built with
 
-## 👨‍💻 Contributing
-
-Contributions are welcome!
-
-1. Fork the repository.
-2. Create a new branch for your changes.
-3. Implement your improvements.
-4. Test the scraper.
-5. Commit and push your changes.
-6. Submit a Pull Request.
-
-Please maintain clean code and follow the existing project structure.
-
-## ⚠️ Known Issues & Future Improvements
-
-Potential improvements:
-
-- Scrape all available pages using pagination.
-- Improve price extraction and formatting.
-- Download book images locally.
-- Add error handling for failed requests.
-- Add support for configurable website URLs.
-- Store scraped data in a database.
-- Add automated scraping schedules.
-- Introduce data visualization and analysis.
-
-## ⭐ Support
-
-If you find this project useful, consider giving this repository a ⭐ on GitHub.
-
-Your support and contributions are appreciated!
-
----
-
-**Built with ❤️ using Python, Requests, BeautifulSoup, and Pandas.**
+Python · requests · BeautifulSoup (bs4) · lxml · pandas
